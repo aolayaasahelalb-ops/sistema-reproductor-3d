@@ -24,20 +24,41 @@
       position: relative;
     }
 
+    #toggle-panel-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
     .ui-panel {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      width: min(320px, calc(100vw - 32px));
-      max-height: calc(100vh - 32px);
+      top: 54px;
+      left: 12px;
+      width: min(320px, calc(100vw - 24px));
+      max-height: calc(100vh - 68px);
       overflow-y: auto;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 12px;
       padding: 16px;
-      z-index: 10;
+      z-index: 15;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .ui-panel.collapsed {
+      display: none;
     }
 
     .ui-panel h1 {
@@ -90,10 +111,14 @@
 <body>
   <div id="canvas-container"></div>
 
-  <aside class="ui-panel">
+  <button id="toggle-panel-btn" type="button" aria-expanded="true">
+    Ocultar panel
+  </button>
+
+  <aside id="ui-panel" class="ui-panel">
     <h1>Sistema Reproductor Femenino</h1>
     <p class="hint">
-      Arrastra con clic izquierdo para rotar, rueda del ratón para zoom y clic derecho para desplazar.
+      Arrastra con un dedo o clic izquierdo para rotar, pellizca o usa la rueda para zoom y dos dedos o clic derecho para desplazar.
     </p>
     <div id="status">Cargando modelo 3D...</div>
 
@@ -114,6 +139,24 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+    const toggleBtn = document.getElementById('toggle-panel-btn');
+    const panelEl = document.getElementById('ui-panel');
+
+    function setPanelOpen(isOpen) {
+      panelEl.classList.toggle('collapsed', !isOpen);
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+      toggleBtn.textContent = isOpen ? 'Ocultar panel' : 'Ver información';
+    }
+
+    if (window.innerWidth <= 640) {
+      setPanelOpen(false);
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      const currentlyOpen = toggleBtn.getAttribute('aria-expanded') === 'true';
+      setPanelOpen(!currentlyOpen);
+    });
+
     const container = document.getElementById('canvas-container');
     const statusEl = document.getElementById('status');
 
@@ -130,7 +173,7 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
