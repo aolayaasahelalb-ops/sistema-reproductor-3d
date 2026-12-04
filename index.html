@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor 3D — Sistema Reproductor Femenino</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    .ui-panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: min(320px, calc(100vw - 32px));
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 16px;
+      z-index: 10;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+    }
+
+    .ui-panel h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+
+    .ui-panel p.hint {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    #status {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+    }
+
+    #anatomy-info {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+
+    #anatomy-info ul {
+      margin-top: 6px;
+      padding-left: 18px;
+      line-height: 1.45;
+    }
+
+    #anatomy-info li {
+      margin-bottom: 4px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <aside class="ui-panel">
+    <h1>Sistema Reproductor Femenino</h1>
+    <p class="hint">
+      Arrastra con clic izquierdo para rotar, rueda del ratón para zoom y clic derecho para desplazar.
+    </p>
+    <div id="status">Cargando modelo 3D...</div>
+
+    <div id="anatomy-info">
+      <strong>Estructuras principales:</strong>
+      <ul>
+        <li><strong>Ovarios:</strong> Producen óvulos y hormonas (estrógenos y progesterona).</li>
+        <li><strong>Trompas de Falopio:</strong> Transportan el óvulo y suelen ser sitio de fecundación.</li>
+        <li><strong>Útero:</strong> Alberga y nutre al embrión/feto durante el embarazo.</li>
+        <li><strong>Cuello uterino (cérvix):</strong> Conecta el útero con la vagina.</li>
+        <li><strong>Vagina:</strong> Canal muscular que comunica el exterior con el útero.</li>
+      </ul>
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const container = document.getElementById('canvas-container');
+    const statusEl = document.getElementById('status');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      container.clientWidth / container.clientHeight,
+      0.01,
+      1000
+    );
+    camera.position.set(0, 1.2, 3.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.1);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.8);
+    dirLight1.position.set(4, 6, 5);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0xe2e8f0, 0.9);
+    dirLight2.position.set(-4, -2, -4);
+    scene.add(dirLight2);
+
+    const loader = new GLTFLoader();
+    loader.load(
+      './modelo.glb',
+      (gltf) => {
+        const model = gltf.scene;
+
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scaleFactor = 2.2 / maxDim;
+        model.scale.setScalar(scaleFactor);
+
+        model.position.sub(center.multiplyScalar(scaleFactor));
+        scene.add(model);
+
+        const partesDetectadas = [];
+        model.traverse((child) => {
+          if (child.isMesh) {
+            partesDetectadas.push(child.name || 'Sin nombre');
+          }
+        });
+        console.log('Piezas encontradas en el modelo:', partesDetectadas);
+
+        controls.target.set(0, 0, 0);
+        controls.update();
+        statusEl.textContent = 'Modelo cargado correctamente.';
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          const percent = Math.round((xhr.loaded / xhr.total) * 100);
+          statusEl.textContent = `Cargando modelo: ${percent}%`;
+        }
+      },
+      (error) => {
+        console.error('Error al cargar modelo.glb:', error);
+        statusEl.textContent = 'No se pudo cargar ./modelo.glb. Revisa la consola (F12).';
+      }
+    );
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
